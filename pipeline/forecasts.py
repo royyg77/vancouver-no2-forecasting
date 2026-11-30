@@ -1,4 +1,8 @@
-"""Forecast rows: one row per (forecast time, hours ahead), with target and split labels."""
+"""Forecast rows: one row per (forecast time, hours ahead), with target and split labels.
+
+Time rule: a grid row labelled s covers s to s + 1h, so it is known only at s + 1h.
+A forecast made at t0 may use rows labelled <= t0 - 1h, and h = 1 is the row labelled t0.
+"""
 
 import numpy as np
 import pandas as pd
@@ -7,7 +11,7 @@ from pipeline import config
 
 
 def assign_splits(issue_utc: pd.Series) -> pd.Series:
-    """Label each forecast issue timestamp by its dataset split."""
+    """Label each timestamp by its dataset split, using its local date."""
     local = issue_utc.dt.tz_convert(config.LOCAL_TZ)
     year = local.dt.year
     md = local.dt.strftime("%m-%d")
@@ -22,16 +26,17 @@ def assign_splits(issue_utc: pd.Series) -> pd.Series:
 
 
 def build_forecast_rows(grid: pd.DataFrame, target_id: str) -> pd.DataFrame:
-    """Create one row per (issue_utc, h=1..72) for 2016-2024, enforcing the New Year rule."""
+    """Create one row per (issue_utc, h = 1..72), from 2016 on, dropping forecasts that cross a split."""
     local_index = grid.index.tz_convert(config.LOCAL_TZ)
-    # Start scoring in 2016 (2015 remains in grid for lag lookbacks)
-    mask = (local_index.hour == config.ISSUE_HOUR_LOCAL) & (local_index.year >= 2016)
-    issue_times = grid.index[mask]
+    # Forecasts start in 2016; 2015 stays in the grid for lag lookbacks
+    mask = local_index.hour.isin(config.TRAIN_ORIGIN_HOURS) & (local_index.year >= 2016)
+    issue_times = pd.Series(grid.index[mask])
 
-    if config.NO_CROSS_YEAR_FORECASTS:
-        # Exclude Dec 29-31 issue times whose 72h horizon crosses Jan 1 into another year split
-        end_local = (issue_times + pd.Timedelta(hours=max(config.HORIZONS))).tz_convert(config.LOCAL_TZ)
-        issue_times = issue_times[issue_times.tz_convert(config.LOCAL_TZ).year == end_local.year]
+    # A forecast belongs to the split of t0. Drop it if its last target row (t0 + 71h)
+    # falls in another split. A year check alone would miss the mid-year lockdown edges.
+    last_target = issue_times + pd.Timedelta(hours=max(config.HORIZONS) - 1)
+    same_split = assign_splits(issue_times).to_numpy() == assign_splits(last_target).to_numpy()
+    issue_times = issue_times[same_split]
 
     horizons = np.array(config.HORIZONS, dtype="int16")
     df = pd.DataFrame({
@@ -39,7 +44,8 @@ def build_forecast_rows(grid: pd.DataFrame, target_id: str) -> pd.DataFrame:
         "h": np.tile(horizons, len(issue_times)),
     })
     df["issue_utc"] = pd.to_datetime(df["issue_utc"], utc=True)
-    df["target_utc"] = df["issue_utc"] + pd.to_timedelta(df["h"], unit="h")
+    df["target_utc"] = df["issue_utc"] + pd.to_timedelta(df["h"] - 1, unit="h") # h = 1 is the row labelled t0
+    df["day_band"] = ((df["h"] - 1) // 24 + 1).astype("int8") # 1, 2, 3 for h 1-24, 25-48, 49-72
     df["split"] = assign_splits(df["issue_utc"])
 
     # Attach ground-truth NO2 at target_utc (missing values stay NaN so they are excluded from loss)

@@ -17,7 +17,11 @@ CLARK = "E316370"
 TSAWWASSEN = "E283549"
 LOCAL_TZ = "America/Vancouver"
 
-# Forecast hour, scored rows, New Year rule and training hours go here once decided.
-ISSUE_HOUR_LOCAL = 6          # Daily forecast at 06:00 local time (right before 7 AM rush)
-HORIZONS = list(range(1, 73)) # Predict h = 1 to 72 hours ahead
-NO_CROSS_YEAR_FORECASTS = True
+# Rain: one main gauge per target; blank hours are filled from the backup gauge
+RAIN_FOR_TARGET = {CLARK: "harbour", TSAWWASSEN: "burns_bog"}
+RAIN_BACKUP = "sea_island"
+
+# Forecast times are local hours (America/Vancouver).
+SCORE_ORIGIN_HOUR = 0 # only the midnight forecast is scored
+TRAIN_ORIGIN_HOURS = [0, 6, 12, 18] # forecasts made at these hours are used for training
+HORIZONS = list(range(1, 73)) # h = 1 to 72 hours ahead; h = 1 is the row labelled t0

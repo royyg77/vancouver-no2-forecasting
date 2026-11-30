@@ -1,3 +1,6 @@
-"""Cleaned grid -> model tables. Needs data/clean/clean_grid.parquet."""
+"""Cleaned grid -> LightGBM tables for both target stations. Needs data/clean/clean_grid.parquet."""
 
-raise SystemExit("not built yet")
+from pipeline import tables
+
+if __name__ == "__main__":
+    tables.build_all()
