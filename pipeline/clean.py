@@ -192,14 +192,25 @@ def load_eccc(folder, years=config.YEARS):
 
 
 def yvr_weather(raw):
-    """YVR raw columns -> the kept weather variables, in SI units. Calm hours get a blank direction."""
-    calm = raw["WIND_DIRECTION"] == 0 # 0 means no direction, not north
+    """YVR raw columns -> kept weather variables in SI units + safe (u, v) wind vectors."""
+    calm = raw["WIND_DIRECTION"] == 0  # 0 means calm (no direction)
+    speed_ms = raw["WIND_SPEED"] / 3.6  # km/h -> m/s
+    dir_deg = (raw["WIND_DIRECTION"] * 10).mask(calm)  # tens of degrees -> degrees
+
+    # Meteorological convention: direction is where wind blows FROM (0=N, 90=E)
+    # Explicitly set u=0.0, v=0.0 during calm hours so 0 * sin(NaN) does not produce NaN
+    rad = np.radians(dir_deg)
+    u = (-speed_ms * np.sin(rad)).where(~calm, 0.0)
+    v = (-speed_ms * np.cos(rad)).where(~calm, 0.0)
+
     return pd.DataFrame({
         "yvr_temp_c": raw["TEMP"],
         "yvr_rh_pct": raw["RELATIVE_HUMIDITY"],
         "yvr_pressure_kpa": raw["STATION_PRESSURE"],
-        "yvr_wind_speed_ms": raw["WIND_SPEED"] / 3.6, # km/h -> m/s
-        "yvr_wind_dir_deg": (raw["WIND_DIRECTION"] * 10).mask(calm), # tens of degrees -> degrees
+        "yvr_wind_speed_ms": speed_ms,
+        "yvr_wind_dir_deg": dir_deg,
+        "yvr_wind_u": u,
+        "yvr_wind_v": v,
     }, index=raw.index)
 
 
@@ -267,6 +278,16 @@ def flag_unusual(no2, stations):
     flags = pd.concat(rows, ignore_index=True)[["station_id", "start_utc", "check", "no2_ppb", "score", "run_hours"]].sort_values(["station_id", "start_utc", "check"]).reset_index(drop=True)
     return flags, pd.DataFrame(pairs).set_index("station_id")
 
+
+def mask_sensor_faults(no2_wide, flags):
+    """Blank out sustained 'off_neighbours' runs (6+ hours of sensor drift) to NaN."""
+    cleaned = no2_wide.copy()
+    faults = flags[flags["check"] == "off_neighbours"]
+    for station_id, grp in faults.groupby("station_id"):
+        col = f"no2_{station_id}"
+        if col in cleaned.columns:
+            cleaned.loc[grp["start_utc"], col] = np.nan
+    return cleaned
 
 # ---------- hourly grid ----------
 
