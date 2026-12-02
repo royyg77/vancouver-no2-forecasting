@@ -18,6 +18,7 @@ from pipeline import config, evaluate, graph
 
 N_AHEAD = len(config.HORIZONS)
 MS_TO_KMH = 3.6
+LINKS = ("none", "distance", "wind") # allowed values of the links setting
 
 
 def pick_device() -> torch.device:
@@ -97,17 +98,19 @@ def edge_weights(
         neighbours: torch.Tensor,
         wind_uv_ms: torch.Tensor,
         calm_kmh: float = config.GNN_CALM_KMH,
-        use_wind: bool = True,
+        links: str = config.GNN_LINKS,
     ) -> torch.Tensor:
     """Weight from station j into station i at [..., i, j], for each hour of wind (..., 2) → (..., N, N).
 
-    With wind: (along-wind speed from j toward i in km/h, negatives set to 0, + calm_kmh) / distance.
-    Without wind (distance-only comparison): 1 / distance.
+    links="wind": (along-wind speed from j toward i in km/h, negatives set to 0, + calm_kmh) / distance.
+    links="distance": 1 / distance (wind is ignored).
     Zero outside the neighbour mask and on the diagonal; each row then sums to 1, or stays 0
-    for a station with no neighbours.
+    for a station with no neighbours. links="none" has no edge weights at all (the model skips this).
     """
+    if links not in ("distance", "wind"):
+        raise ValueError(f"edge weights need links='distance' or 'wind', got {links!r}")
     safe_dist = torch.where(neighbours > 0, dist_km, torch.ones_like(dist_km))
-    if use_wind:
+    if links == "wind":
         wind_kmh = wind_uv_ms * MS_TO_KMH
         along = (wind_kmh[..., None, None, :] * bearings).sum(-1) # u · e_x + v · e_y, e = unit vector from j to i
         w = (torch.relu(along) + calm_kmh) / safe_dist
@@ -125,6 +128,10 @@ class GNNForecaster(nn.Module):
     After the last hour, one linear layer per hour ahead turns [memory, calendar of that hour] into
     a prediction, all 72 at once. Output (B, N, 72) in z-score units.
 
+    links sets the neighbours' part (see edge_weights): "wind" or "distance" weight the neighbours'
+    states; "none" makes the neighbour message zero for every station and hour, so each station reads
+    only its own inputs. The layers are the same in all three, so with "none" the neighbour layer is unused.
+
     use_o3 records whether the inputs include ozone (n_features must match graph.node_feature_names(use_o3));
     a window with a different number of inputs is refused.
     """
@@ -138,10 +145,12 @@ class GNNForecaster(nn.Module):
             neighbours: np.ndarray,
             hidden: int = config.GNN_HIDDEN,
             calm_kmh: float = config.GNN_CALM_KMH,
-            use_wind: bool = True,
+            links: str = config.GNN_LINKS,
             use_o3: bool = config.GNN_USE_O3,
         ):
         super().__init__()
+        if links not in LINKS:
+            raise ValueError(f"links must be one of {LINKS}, got {links!r}")
         expected = len(graph.node_feature_names(use_o3))
         if n_features != expected:
             raise ValueError(f"use_o3={use_o3} means {expected} inputs per station, but n_features is {n_features}")
@@ -149,7 +158,7 @@ class GNNForecaster(nn.Module):
         self.use_o3 = use_o3
         self.hidden = hidden
         self.calm_kmh = calm_kmh
-        self.use_wind = use_wind
+        self.links = links
         self.register_buffer("dist_km", torch.as_tensor(dist_km, dtype=torch.float32))
         self.register_buffer("bearings", torch.as_tensor(bearings, dtype=torch.float32))
         self.register_buffer("neighbours", torch.as_tensor(neighbours, dtype=torch.float32))
@@ -167,11 +176,16 @@ class GNNForecaster(nn.Module):
                 f"the model was built with use_o3={self.use_o3} ({self.n_features} inputs per station), "
                 f"but the windows have {f}; build the model and the windows with the same use_o3"
             )
-        adj = edge_weights(self.dist_km, self.bearings, self.neighbours, wind, self.calm_kmh, self.use_wind) # (B, W, N, N)
+        no_links = self.links == "none"
+        if not no_links:
+            adj = edge_weights(self.dist_km, self.bearings, self.neighbours, wind, self.calm_kmh, self.links) # (B, W, N, N)
         h = x.new_zeros(b, n, self.hidden)
         for k in range(w):
             e = self.encode(x[:, k])
-            m = adj[:, k] @ self.message(h) # neighbours' current states, weighted
+            if no_links:
+                m = torch.zeros_like(h) # no neighbour information
+            else:
+                m = adj[:, k] @ self.message(h) # neighbours' current states, weighted
             h = self.gru(torch.cat([e, m], -1).reshape(b * n, -1), h.reshape(b * n, -1)).reshape(b, n, -1)
         head_in = torch.cat([
             h[:, :, None, :].expand(b, n, N_AHEAD, self.hidden),

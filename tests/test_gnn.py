@@ -73,8 +73,8 @@ def test_calm_hour_weights_depend_on_distance_only(inputs):
     dist = torch.as_tensor(inputs["dist_km"])
     bearings = torch.as_tensor(inputs["bearings"])
     nb = torch.as_tensor(inputs["neighbours"], dtype=torch.float32)
-    calm = gnn.edge_weights(dist, bearings, nb, torch.zeros(1, 2))[0]
-    dist_only = gnn.edge_weights(dist, bearings, nb, torch.tensor([[5.0, -3.0]]), use_wind=False)[0]
+    calm = gnn.edge_weights(dist, bearings, nb, torch.zeros(1, 2), links="wind")[0]
+    dist_only = gnn.edge_weights(dist, bearings, nb, torch.tensor([[5.0, -3.0]]), links="distance")[0]
     assert torch.allclose(calm, dist_only, atol=1e-6)
 
     rows = calm.sum(-1)
@@ -92,5 +92,58 @@ def test_west_wind_favours_the_downwind_station():
     bearings = torch.as_tensor(graph.station_bearings(lat, lon))
     dist = torch.tensor([[0.0, 10.0, 20.0], [10.0, 0.0, 10.0], [20.0, 10.0, 0.0]])
     nb = torch.as_tensor(graph.neighbour_mask(dist.numpy()), dtype=torch.float32)
-    w = gnn.edge_weights(dist, bearings, nb, torch.tensor([[5.0, 0.0]]))[0] # blowing toward the east
+    w = gnn.edge_weights(dist, bearings, nb, torch.tensor([[5.0, 0.0]]), links="wind")[0] # blowing toward the east
     assert w[1, 0] > w[1, 2]
+
+
+def test_no_links_ignores_other_stations(inputs, small_batch):
+    """With links="none", a station's forecast depends on its own inputs only: replacing every other
+    station's inputs leaves it unchanged, while with links on it changes."""
+    x, wind, cal, _, _ = small_batch
+    station = int(np.flatnonzero(inputs["neighbours"].sum(1) > 0)[0]) # one with neighbours, so links on would matter
+    others = [i for i in range(x.shape[2]) if i != station]
+    x_other = x.clone()
+    x_other[:, :, others, :] = torch.randn_like(x_other[:, :, others, :]) * 3
+
+    gnn.set_seeds(0)
+    model = gnn.build_model(inputs, links="none").eval()
+    with torch.no_grad():
+        before, after = model(x, wind, cal), model(x_other, wind, cal)
+    assert torch.equal(before[:, station], after[:, station])
+    assert not torch.equal(before[:, others], after[:, others])
+
+    gnn.set_seeds(0)
+    linked = gnn.build_model(inputs, links="wind").eval()
+    with torch.no_grad():
+        assert not torch.allclose(linked(x, wind, cal)[:, station], linked(x_other, wind, cal)[:, station])
+
+
+def test_edge_weights_match_the_formulas(inputs):
+    """links="distance": 1 / distance; links="wind": (along-wind km/h, negatives to 0, + calm part) / distance;
+    both kept to neighbours and scaled so each row sums to 1."""
+    dist = inputs["dist_km"].astype("float64")
+    bearings = inputs["bearings"].astype("float64")
+    nb = inputs["neighbours"].astype("float64")
+    wind_ms = np.array([2.0, -1.5])
+    safe = np.where(nb > 0, dist, 1.0)
+
+    def rows_to_1(w):
+        w = w * nb
+        s = w.sum(1, keepdims=True)
+        return np.divide(w, s, out=np.zeros_like(w), where=s > 0)
+
+    by_distance = rows_to_1(1.0 / safe)
+    along = (bearings * wind_ms * gnn.MS_TO_KMH).sum(-1)
+    by_wind = rows_to_1((np.maximum(along, 0) + config.GNN_CALM_KMH) / safe)
+
+    args = (torch.as_tensor(inputs["dist_km"]), torch.as_tensor(inputs["bearings"]),
+            torch.as_tensor(inputs["neighbours"], dtype=torch.float32), torch.tensor(wind_ms[None, :], dtype=torch.float32))
+    assert np.allclose(gnn.edge_weights(*args, links="distance")[0].numpy(), by_distance, atol=1e-6)
+    assert np.allclose(gnn.edge_weights(*args, links="wind")[0].numpy(), by_wind, atol=1e-6)
+
+
+def test_unknown_links_value_raises(inputs):
+    with pytest.raises(ValueError, match="links"):
+        gnn.build_model(inputs, links="nearest")
+    with pytest.raises(ValueError, match="links"):
+        gnn.edge_weights(torch.ones(2, 2), torch.zeros(2, 2, 2), torch.ones(2, 2), torch.zeros(1, 2), links="none")
