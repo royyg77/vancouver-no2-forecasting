@@ -21,7 +21,6 @@ CARRY_HOURS = 3 # blank hours 1-3 after a real reading carry it forward; later o
 WEATHER_COLS = ["yvr_temp_c", "yvr_rh_pct", "yvr_pressure_kpa"]
 WEATHER_NAMES = ["wind_u", "wind_v", "temp_z", "rh_z", "pressure_z"]
 CALENDAR_NAMES = ["cal_hour_sin", "cal_hour_cos", *[f"cal_dow_{d}" for d in range(7)], "cal_is_holiday", "cal_is_weekend_or_holiday"]
-NODE_FEATURE_NAMES = ["no2_z", "no2_mask", *WEATHER_NAMES, *CALENDAR_NAMES]
 GNN_SPLITS = ["train", "val", "test"]
 GRAPH_FILE = config.GRAPH / "graph_inputs.npz"
 
@@ -171,17 +170,29 @@ def node_inputs(grid: pd.DataFrame, station_ids: list[str], params: dict) -> dic
     return out
 
 
-def cut_window(inputs: dict, p: int, window: int) -> np.ndarray:
-    """Node inputs for the forecast at grid row p: rows p - window ... p - 1 → (window, N, F), NODE_FEATURE_NAMES order."""
+def node_feature_names(use_o3: bool = config.GNN_USE_O3) -> list[str]:
+    """Names of the per-station inputs, in cut_window's column order (20 with ozone, 18 without)."""
+    o3 = ["o3_z", "o3_mask"] if use_o3 else []
+    return ["no2_z", "no2_mask", *o3, *WEATHER_NAMES, *CALENDAR_NAMES]
+
+
+def cut_window(inputs: dict, p: int, window: int, use_o3: bool = config.GNN_USE_O3) -> np.ndarray:
+    """Node inputs for the forecast at grid row p: rows p - window ... p - 1 → (window, N, F),
+    columns in node_feature_names(use_o3) order. Ozone is each station's own; Langdale has none, so its
+    o3_z and o3_mask are 0.
+    """
     if p - window < 0:
         raise ValueError(f"window of {window} rows does not fit before row {p}")
     rows = slice(p - window, p)
-    no2 = inputs["no2_z"][rows]
-    n = no2.shape[1]
+    gases = ["no2", "o3"] if use_o3 else ["no2"]
+    own = [] # per-station columns, each (W, N, 1)
+    for gas in gases:
+        own.append(inputs[f"{gas}_z"][rows][..., None])
+        own.append(inputs[f"{gas}_mask"][rows][..., None].astype("float32"))
+    n = own[0].shape[1]
     shared = np.concatenate([inputs["weather"][rows], inputs["calendar"][rows]], axis=1) # (W, 16), same for every station
     return np.concatenate([
-        no2[..., None],
-        inputs["no2_mask"][rows][..., None].astype("float32"),
+        *own,
         np.broadcast_to(shared[:, None, :], (window, n, shared.shape[1])),
     ], axis=2).astype("float32")
 
@@ -262,7 +273,7 @@ def build_graph_inputs(
         "origin_issue_utc": origins["issue_utc"].dt.tz_convert("UTC").dt.tz_localize(None).to_numpy(),
         "origin_position": origins["position"].to_numpy(dtype="int64"),
         "origin_split": origins["split"].to_numpy(dtype=str),
-        "node_feature_names": np.array(NODE_FEATURE_NAMES),
+        "node_feature_names": np.array(node_feature_names(config.GNN_USE_O3)), # for reference only; the model takes its inputs from node_feature_names()
         "calendar_names": np.array(CALENDAR_NAMES),
         "window_hours": np.array(config.GNN_WINDOW_HOURS),
         "cutoff_km": np.array(config.GNN_CUTOFF_KM),
@@ -295,3 +306,4 @@ def build_and_save() -> None:
     print(f"  Saved {GRAPH_FILE.relative_to(config.ROOT)}")
     print(f"  Stations: {len(inputs['station_ids'])}, hours: {len(inputs['timestamps_utc']):,}")
     print("  Origins per split:", origins["split"].value_counts().to_dict())
+

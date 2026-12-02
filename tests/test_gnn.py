@@ -21,17 +21,32 @@ def small_batch(inputs):
     return next(iter(torch.utils.data.DataLoader(ds, batch_size=4)))
 
 
-def test_sample_and_output_shapes(inputs, small_batch):
-    x, wind, cal, y, mask = small_batch
-    n, f, c = len(inputs["station_ids"]), len(inputs["node_feature_names"]), len(inputs["calendar_names"])
+def first_batch(inputs: dict, use_o3: bool, size: int = 4):
+    ds = gnn.split_windows(inputs, "train", use_o3=use_o3)
+    return next(iter(torch.utils.data.DataLoader(ds, batch_size=size)))
+
+
+@pytest.mark.parametrize("use_o3", [True, False])
+def test_sample_and_output_shapes(inputs, use_o3):
+    x, wind, cal, y, mask = first_batch(inputs, use_o3)
+    n, f, c = len(inputs["station_ids"]), len(graph.node_feature_names(use_o3)), len(inputs["calendar_names"])
     w = config.GNN_WINDOW_HOURS
+    assert f == (20 if use_o3 else 18)
     assert x.shape == (4, w, n, f)
     assert wind.shape == (4, w, 2)
     assert cal.shape == (4, gnn.N_AHEAD, c)
     assert y.shape == mask.shape == (4, n, gnn.N_AHEAD)
     gnn.set_seeds(0)
-    model = gnn.build_model(inputs)
-    assert model(x, wind, cal).shape == (4, n, gnn.N_AHEAD)
+    model = gnn.build_model(inputs, use_o3=use_o3)
+    assert model(x, wind, cal).shape == (4, n, gnn.N_AHEAD) == (4, 27, 72)
+
+
+@pytest.mark.parametrize("use_o3", [True, False])
+def test_model_refuses_windows_with_the_other_ozone_setting(inputs, use_o3):
+    x, wind, cal, _, _ = first_batch(inputs, not use_o3)
+    model = gnn.build_model(inputs, use_o3=use_o3)
+    with pytest.raises(ValueError, match="same use_o3"):
+        model(x, wind, cal)
 
 
 def test_one_batch_overfit(inputs, small_batch):

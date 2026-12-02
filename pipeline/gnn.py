@@ -21,7 +21,12 @@ MS_TO_KMH = 3.6
 
 
 def pick_device() -> torch.device:
-    return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    """NVIDIA GPU (e.g. Colab) if there is one, else Apple GPU (MPS), else CPU."""
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    if torch.backends.mps.is_available():
+        return torch.device("mps")
+    return torch.device("cpu")
 
 
 def set_seeds(seed: int = config.GNN_SEED) -> None:
@@ -37,17 +42,25 @@ class GraphWindows(Dataset):
     """One sample per forecast origin, cut from the saved arrays when asked for (not stored).
 
     For the origin at grid row p:
-    - X (W, N, F): node inputs, rows p - W ... p - 1 (graph.cut_window)
+    - X (W, N, F): node inputs, rows p - W ... p - 1 (graph.cut_window), F = len(graph.node_feature_names(use_o3)):
+      NO2 and its mask, with use_o3 also the station's own O3 and its mask, then weather and calendar
     - wind (W, 2): filled YVR wind in m/s, same rows (for the edge weights)
     - cal (72, C): calendar of the target rows p ... p + 71
     - y (N, 72): unfilled NO2 targets, z-scored; blanks are 0
     - y_mask (N, 72): 1 where the target was measured
     """
 
-    def __init__(self, inputs: dict, positions: np.ndarray, window: int = config.GNN_WINDOW_HOURS):
+    def __init__(
+            self,
+            inputs: dict,
+            positions: np.ndarray,
+            window: int = config.GNN_WINDOW_HOURS,
+            use_o3: bool = config.GNN_USE_O3,
+        ):
         self.inputs = inputs
         self.positions = np.asarray(positions, dtype="int64")
         self.window = window
+        self.use_o3 = use_o3
         y_z = (inputs["no2_ppb"] - inputs["no2_mean"]) / inputs["no2_std"] # (T, N), blanks stay NaN
         self.y_mask = (~np.isnan(y_z)).astype("float32")
         self.y = np.nan_to_num(y_z, nan=0.0).astype("float32")
@@ -59,7 +72,7 @@ class GraphWindows(Dataset):
         p = int(self.positions[k])
         future = slice(p, p + N_AHEAD)
         return (
-            torch.from_numpy(graph.cut_window(self.inputs, p, self.window)),
+            torch.from_numpy(graph.cut_window(self.inputs, p, self.window, self.use_o3)),
             torch.from_numpy(self.inputs["wind_uv_ms"][p - self.window:p]),
             torch.from_numpy(self.inputs["calendar"][future]),
             torch.from_numpy(np.ascontiguousarray(self.y[future].T)),
@@ -67,8 +80,13 @@ class GraphWindows(Dataset):
         )
 
 
-def split_windows(inputs: dict, split: str, window: int = config.GNN_WINDOW_HOURS) -> GraphWindows:
-    return GraphWindows(inputs, inputs["origin_position"][inputs["origin_split"] == split], window)
+def split_windows(
+        inputs: dict,
+        split: str,
+        window: int = config.GNN_WINDOW_HOURS,
+        use_o3: bool = config.GNN_USE_O3,
+    ) -> GraphWindows:
+    return GraphWindows(inputs, inputs["origin_position"][inputs["origin_split"] == split], window, use_o3)
 
 
 # ---------- edge weights ----------
@@ -106,6 +124,9 @@ class GNNForecaster(nn.Module):
     neighbours' current states, and updates its memory with a GRU cell (weights shared by all stations).
     After the last hour, one linear layer per hour ahead turns [memory, calendar of that hour] into
     a prediction, all 72 at once. Output (B, N, 72) in z-score units.
+
+    use_o3 records whether the inputs include ozone (n_features must match graph.node_feature_names(use_o3));
+    a window with a different number of inputs is refused.
     """
 
     def __init__(
@@ -118,8 +139,14 @@ class GNNForecaster(nn.Module):
             hidden: int = config.GNN_HIDDEN,
             calm_kmh: float = config.GNN_CALM_KMH,
             use_wind: bool = True,
+            use_o3: bool = config.GNN_USE_O3,
         ):
         super().__init__()
+        expected = len(graph.node_feature_names(use_o3))
+        if n_features != expected:
+            raise ValueError(f"use_o3={use_o3} means {expected} inputs per station, but n_features is {n_features}")
+        self.n_features = n_features
+        self.use_o3 = use_o3
         self.hidden = hidden
         self.calm_kmh = calm_kmh
         self.use_wind = use_wind
@@ -134,7 +161,12 @@ class GNNForecaster(nn.Module):
         self.out_bias = nn.Parameter(torch.zeros(N_AHEAD))
 
     def forward(self, x: torch.Tensor, wind: torch.Tensor, cal: torch.Tensor) -> torch.Tensor:
-        b, w, n, _ = x.shape
+        b, w, n, f = x.shape
+        if f != self.n_features:
+            raise ValueError(
+                f"the model was built with use_o3={self.use_o3} ({self.n_features} inputs per station), "
+                f"but the windows have {f}; build the model and the windows with the same use_o3"
+            )
         adj = edge_weights(self.dist_km, self.bearings, self.neighbours, wind, self.calm_kmh, self.use_wind) # (B, W, N, N)
         h = x.new_zeros(b, n, self.hidden)
         for k in range(w):
@@ -148,9 +180,11 @@ class GNNForecaster(nn.Module):
         return (head_in * self.out_weight).sum(-1) + self.out_bias
 
 
-def build_model(inputs: dict, **kwargs) -> GNNForecaster:
+def build_model(inputs: dict, use_o3: bool = config.GNN_USE_O3, **kwargs) -> GNNForecaster:
+    """The forecaster for these inputs; use_o3 must match the windows it will read (split_windows)."""
     return GNNForecaster(
-        n_features=len(inputs["node_feature_names"]),
+        n_features=len(graph.node_feature_names(use_o3)),
+        use_o3=use_o3,
         n_calendar=len(inputs["calendar_names"]),
         dist_km=inputs["dist_km"],
         bearings=inputs["bearings"],
@@ -264,10 +298,12 @@ def predictions_to_rows(pred_z: np.ndarray, issue_utc: pd.Series, inputs: dict) 
 
 
 def predict_split_rows(model: GNNForecaster, inputs: dict, split: str) -> pd.DataFrame:
-    """Predict every origin of a split and return them as rows (see predictions_to_rows)."""
+    """Predict every origin of a split and return them as rows (see predictions_to_rows).
+    The windows use the model's own use_o3.
+    """
     origins = graph.origins_frame(inputs)
     origins = origins[origins["split"] == split]
-    pred_z = predict(model, GraphWindows(inputs, origins["position"].to_numpy()))
+    pred_z = predict(model, GraphWindows(inputs, origins["position"].to_numpy(), use_o3=model.use_o3))
     return predictions_to_rows(pred_z, origins["issue_utc"], inputs)
 
 

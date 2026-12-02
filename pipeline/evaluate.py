@@ -1,4 +1,7 @@
-"""Persistence and hour-of-week baselines, training-year stats, and score(): RMSE, MAE, Bias, NMAE and skill by slice."""
+"""Persistence and hour-of-week (climatology) baselines, training-year stats, and score(): RMSE, MAE,
+Bias, NMAE and skill by slice. Skill is reported against both baselines: "Skill" vs persistence and
+"Skill_clim" vs climatology, each 1 - model RMSE / baseline RMSE on the same rows.
+"""
 
 import numpy as np
 import pandas as pd
@@ -44,11 +47,18 @@ def training_stats(grid: pd.DataFrame, target_id: str) -> dict:
     return {"mean": float(y.mean()), "p90": float(np.percentile(y, 90))}
 
 
-def _compute_slice_metrics(y_true: np.ndarray, y_pred: np.ndarray, y_pers: np.ndarray, train_mean: float) -> dict:
+def _compute_slice_metrics(
+        y_true: np.ndarray,
+        y_pred: np.ndarray,
+        y_pers: np.ndarray,
+        y_clim: np.ndarray,
+        train_mean: float,
+    ) -> dict:
     err = y_pred - y_true # positive = overprediction
     rmse = float(np.sqrt(np.mean(err ** 2)))
     mae = float(np.mean(np.abs(err)))
     pers_rmse = float(np.sqrt(np.mean((y_pers - y_true) ** 2)))
+    clim_rmse = float(np.sqrt(np.mean((y_clim - y_true) ** 2)))
     return {
         "n_hours": int(len(y_true)),
         "RMSE": rmse,
@@ -56,6 +66,7 @@ def _compute_slice_metrics(y_true: np.ndarray, y_pred: np.ndarray, y_pers: np.nd
         "Bias": float(np.mean(err)),
         "NMAE_%": 100.0 * mae / train_mean, # MAE as a share of the training-years mean NO2
         "Skill": 1.0 - rmse / pers_rmse if pers_rmse > 0 else np.nan, # skill vs persistence (RMSE)
+        "Skill_clim": 1.0 - rmse / clim_rmse if clim_rmse > 0 else np.nan, # skill vs climatology (RMSE)
     }
 
 
@@ -64,16 +75,23 @@ def score(df: pd.DataFrame, y_pred: np.ndarray | pd.Series, stats: dict) -> pd.D
 
     stats comes from training_stats(): its mean scales NMAE, and its p90 sets the top-10% cut-off.
     MAPE is reported only in the top-10% slice, where NO2 is far from zero.
+
+    Two skill columns, both 1 - model RMSE / baseline RMSE on the slice's rows (NaN if the baseline
+    RMSE is 0): "Skill" against df["persistence"] and "Skill_clim" against df["climatology"].
+    Every scored row must have a climatology value, so all models are compared on the same hours.
     """
     y_pred = np.asarray(y_pred, dtype="float64")
     scored = df["scored"].to_numpy(dtype=bool)
     if np.isnan(y_pred[scored]).any():
         raise ValueError("a scored row has no prediction; every model must be scored on the same rows")
+    if df.loc[scored, "climatology"].isna().any():
+        raise ValueError("a scored row has no climatology value; every model must be compared with climatology on the same rows")
 
     sub = df.loc[scored]
     yt = sub["y_true"].to_numpy(dtype="float64")
     yp = y_pred[scored]
     ypers = sub["persistence"].to_numpy(dtype="float64")
+    yclim = sub["climatology"].to_numpy(dtype="float64")
 
     is_weekday = sub["cal_is_weekend_or_holiday"].to_numpy() == 0
     hr = sub["cal_local_hour"].to_numpy()
@@ -90,7 +108,7 @@ def score(df: pd.DataFrame, y_pred: np.ndarray | pd.Series, stats: dict) -> pd.D
 
     rows = []
     for name, mask in slices.items():
-        metrics = _compute_slice_metrics(yt[mask], yp[mask], ypers[mask], stats["mean"])
+        metrics = _compute_slice_metrics(yt[mask], yp[mask], ypers[mask], yclim[mask], stats["mean"])
         metrics["MAPE_high_%"] = float(np.mean(np.abs(yp[mask] - yt[mask]) / yt[mask]) * 100.0) if mask is high else np.nan
         rows.append({"Slice": name, **metrics})
 

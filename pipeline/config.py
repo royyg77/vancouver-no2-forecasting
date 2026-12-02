@@ -31,6 +31,7 @@ GRAPH = PROCESSED / "graph"
 GNN_WINDOW_HOURS = 48 # input rows t0 - 48h ... t0 - 1h
 GNN_CUTOFF_KM = 25.0 # stations further apart than this are not linked
 GNN_CALM_KMH = 3.6 # distance-only part of each edge weight (1 m/s), so calm hours still link neighbours
+GNN_USE_O3 = True # each station's own ozone and its mask as inputs; set False for the run without ozone
 GNN_HIDDEN = 32
 GNN_LR = 1e-3
 GNN_BATCH = 64
