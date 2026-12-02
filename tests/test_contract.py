@@ -1,9 +1,10 @@
-"""Table columns match the column contract; 72 rows per forecast; no forecast crosses a split."""
+"""Table columns match the column contract; 72 rows per forecast; no forecast crosses a split;
+the graph model uses the same forecast times."""
 
 import pandas as pd
 import pytest
 
-from pipeline import config, forecasts, tables
+from pipeline import config, forecasts, graph, tables
 
 FIXED_COLUMNS = {
     "issue_utc", "target_utc", "h", "day_band", "split",
@@ -38,3 +39,14 @@ def test_no_target_hour_falls_in_another_split(clark_table):
 def test_target_is_issue_plus_h_minus_1(clark_table):
     expected = clark_table["issue_utc"] + pd.to_timedelta(clark_table["h"] - 1, unit="h")
     assert (clark_table["target_utc"] == expected).all()
+
+
+def test_graph_origins_match_lightgbm_forecasts(clark_table):
+    """The graph model trains and is scored on exactly LightGBM's forecast times, per split."""
+    grid = pd.read_parquet(config.CLEAN / "clean_grid.parquet")
+    origins = graph.forecast_origins(grid)
+    for split in graph.GNN_SPLITS:
+        gnn = set(origins.loc[origins["split"] == split, "issue_utc"])
+        lgbm = set(clark_table.loc[clark_table["split"] == split, "issue_utc"])
+        assert gnn == lgbm, f"{split}: {len(gnn - lgbm)} only in the graph list, {len(lgbm - gnn)} only in LightGBM's"
+    assert (grid.index[origins["position"]] == origins["issue_utc"]).all()
