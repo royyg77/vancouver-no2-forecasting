@@ -1,0 +1,61 @@
+Station,Model,Slice,n_hours,RMSE,MAE,Bias,NMAE_%,Skill,Skill_clim,MAPE_high_%
+Vancouver Clark Drive,GNN G1 no links,Overall (1-72h),25912,6.501,5.155,1.401,27.499,0.253,0.242,
+Vancouver Clark Drive,GNN G1 no links,Day 1 (1-24h),8644,6.017,4.731,1.064,25.239,0.254,0.298,
+Vancouver Clark Drive,GNN G1 no links,Day 2 (25-48h),8635,6.627,5.287,1.492,28.205,0.253,0.227,
+Vancouver Clark Drive,GNN G1 no links,Day 3 (49-72h),8633,6.831,5.447,1.649,29.057,0.252,0.203,
+Vancouver Clark Drive,GNN G1 no links,"Weekday Rush (7-11a, 3-7p)",5916,6.875,5.466,0.749,29.158,0.222,0.287,
+Vancouver Clark Drive,GNN G1 no links,"Top 10% NO2 (>=32.2 ppb, training p90)",805,13.503,11.943,-11.769,63.712,0.156,0.201,32.195
+Vancouver Clark Drive,GNN G2 distance,Overall (1-72h),25912,6.639,5.268,1.643,28.101,0.237,0.226,
+Vancouver Clark Drive,GNN G2 distance,Day 1 (1-24h),8644,6.056,4.747,1.144,25.324,0.249,0.293,
+Vancouver Clark Drive,GNN G2 distance,Day 2 (25-48h),8635,6.775,5.404,1.717,28.831,0.237,0.21,
+Vancouver Clark Drive,GNN G2 distance,Day 3 (49-72h),8633,7.047,5.652,2.07,30.153,0.228,0.178,
+Vancouver Clark Drive,GNN G2 distance,"Weekday Rush (7-11a, 3-7p)",5916,6.948,5.523,0.947,29.462,0.214,0.28,
+Vancouver Clark Drive,GNN G2 distance,"Top 10% NO2 (>=32.2 ppb, training p90)",805,13.174,11.678,-11.602,62.299,0.176,0.22,31.458
+Vancouver Clark Drive,GNN G3 wind,Overall (1-72h),25912,6.641,5.265,1.626,28.089,0.237,0.225,
+Vancouver Clark Drive,GNN G3 wind,Day 1 (1-24h),8644,6.045,4.728,1.067,25.224,0.251,0.295,
+Vancouver Clark Drive,GNN G3 wind,Day 2 (25-48h),8635,6.785,5.409,1.729,28.856,0.235,0.209,
+Vancouver Clark Drive,GNN G3 wind,Day 3 (49-72h),8633,7.054,5.659,2.081,30.191,0.228,0.177,
+Vancouver Clark Drive,GNN G3 wind,"Weekday Rush (7-11a, 3-7p)",5916,6.981,5.549,1.009,29.603,0.21,0.276,
+Vancouver Clark Drive,GNN G3 wind,"Top 10% NO2 (>=32.2 ppb, training p90)",805,13.215,11.729,-11.642,62.572,0.174,0.218,31.589
+Vancouver Clark Drive,Persistence,Overall (1-72h),25912,8.703,6.772,-0.016,36.126,0.0,-0.015,
+Vancouver Clark Drive,Persistence,Day 1 (1-24h),8644,8.066,6.224,-0.016,33.205,0.0,0.059,
+Vancouver Clark Drive,Persistence,Day 2 (25-48h),8635,8.875,6.969,0.001,37.178,0.0,-0.035,
+Vancouver Clark Drive,Persistence,Day 3 (49-72h),8633,9.133,7.123,-0.035,37.999,0.0,-0.065,
+Vancouver Clark Drive,Persistence,"Weekday Rush (7-11a, 3-7p)",5916,8.839,6.903,-1.699,36.828,0.0,0.083,
+Vancouver Clark Drive,Persistence,"Top 10% NO2 (>=32.2 ppb, training p90)",805,15.995,12.68,-11.623,67.646,0.0,0.053,34.285
+Vancouver Clark Drive,Climatology,Overall (1-72h),25912,8.573,7.047,3.782,37.591,0.015,0.0,
+Vancouver Clark Drive,Climatology,Day 1 (1-24h),8644,8.571,7.043,3.778,37.574,-0.063,0.0,
+Vancouver Clark Drive,Climatology,Day 2 (25-48h),8635,8.574,7.049,3.787,37.604,0.034,0.0,
+Vancouver Clark Drive,Climatology,Day 3 (49-72h),8633,8.575,7.048,3.78,37.597,0.061,0.0,
+Vancouver Clark Drive,Climatology,"Weekday Rush (7-11a, 3-7p)",5916,9.644,8.038,4.97,42.883,-0.091,0.0,
+Vancouver Clark Drive,Climatology,"Top 10% NO2 (>=32.2 ppb, training p90)",805,16.897,16.288,-16.288,86.892,-0.056,0.0,44.258
+Tsawwassen,GNN G1 no links,Overall (1-72h),25063,4.594,3.35,0.215,52.891,0.275,0.098,
+Tsawwassen,GNN G1 no links,Day 1 (1-24h),8368,4.199,3.011,0.078,47.543,0.273,0.174,
+Tsawwassen,GNN G1 no links,Day 2 (25-48h),8352,4.709,3.465,0.242,54.705,0.279,0.079,
+Tsawwassen,GNN G1 no links,Day 3 (49-72h),8343,4.851,3.574,0.325,56.437,0.273,0.047,
+Tsawwassen,GNN G1 no links,"Weekday Rush (7-11a, 3-7p)",5763,4.451,3.46,1.021,54.632,0.244,0.129,
+Tsawwassen,GNN G1 no links,"Top 10% NO2 (>=14.6 ppb, training p90)",1662,11.838,10.85,-10.831,171.326,0.131,0.119,54.787
+Tsawwassen,GNN G2 distance,Overall (1-72h),25063,4.626,3.403,0.372,53.738,0.27,0.092,
+Tsawwassen,GNN G2 distance,Day 1 (1-24h),8368,4.213,3.027,0.149,47.8,0.271,0.172,
+Tsawwassen,GNN G2 distance,Day 2 (25-48h),8352,4.775,3.546,0.396,55.998,0.269,0.066,
+Tsawwassen,GNN G2 distance,Day 3 (49-72h),8343,4.863,3.637,0.571,57.432,0.271,0.044,
+Tsawwassen,GNN G2 distance,"Weekday Rush (7-11a, 3-7p)",5763,4.435,3.427,0.974,54.117,0.246,0.132,
+Tsawwassen,GNN G2 distance,"Top 10% NO2 (>=14.6 ppb, training p90)",1662,11.842,10.825,-10.811,170.918,0.131,0.119,54.391
+Tsawwassen,GNN G3 wind,Overall (1-72h),25063,4.633,3.404,0.343,53.752,0.269,0.091,
+Tsawwassen,GNN G3 wind,Day 1 (1-24h),8368,4.214,3.025,0.114,47.759,0.271,0.171,
+Tsawwassen,GNN G3 wind,Day 2 (25-48h),8352,4.782,3.55,0.378,56.056,0.268,0.065,
+Tsawwassen,GNN G3 wind,Day 3 (49-72h),8343,4.878,3.639,0.539,57.456,0.269,0.041,
+Tsawwassen,GNN G3 wind,"Weekday Rush (7-11a, 3-7p)",5763,4.447,3.436,1.008,54.253,0.244,0.13,
+Tsawwassen,GNN G3 wind,"Top 10% NO2 (>=14.6 ppb, training p90)",1662,11.845,10.814,-10.798,170.744,0.131,0.118,54.346
+Tsawwassen,Persistence,Overall (1-72h),25063,6.339,4.293,-0.014,67.782,0.0,-0.244,
+Tsawwassen,Persistence,Day 1 (1-24h),8368,5.779,3.873,0.012,61.156,0.0,-0.136,
+Tsawwassen,Persistence,Day 2 (25-48h),8352,6.534,4.462,-0.021,70.458,0.0,-0.277,
+Tsawwassen,Persistence,Day 3 (49-72h),8343,6.671,4.544,-0.033,71.748,0.0,-0.311,
+Tsawwassen,Persistence,"Weekday Rush (7-11a, 3-7p)",5763,5.884,3.887,-0.341,61.376,0.0,-0.152,
+Tsawwassen,Persistence,"Top 10% NO2 (>=14.6 ppb, training p90)",1662,13.628,12.043,-11.612,190.161,0.0,-0.014,61.084
+Tsawwassen,Climatology,Overall (1-72h),25063,5.096,4.006,1.045,63.247,0.196,0.0,
+Tsawwassen,Climatology,Day 1 (1-24h),8368,5.085,4.001,1.042,63.181,0.12,0.0,
+Tsawwassen,Climatology,Day 2 (25-48h),8352,5.115,4.019,1.032,63.467,0.217,0.0,
+Tsawwassen,Climatology,Day 3 (49-72h),8343,5.088,3.996,1.061,63.094,0.237,0.0,
+Tsawwassen,Climatology,"Weekday Rush (7-11a, 3-7p)",5763,5.109,4.131,1.172,65.232,0.132,0.0,
+Tsawwassen,Climatology,"Top 10% NO2 (>=14.6 ppb, training p90)",1662,13.436,12.708,-12.708,200.649,0.014,0.0,63.744
