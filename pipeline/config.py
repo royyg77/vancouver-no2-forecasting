@@ -9,7 +9,6 @@ CLEAN = ROOT / "data" / "clean"
 
 YEARS = list(range(2015, 2025))
 PATTERN_YEARS = [2016, 2017, 2018, 2019, 2021, 2022] # training years only
-PRE_COVID_YEARS = [2016, 2017, 2018, 2019]
 VAL_YEAR = 2023
 TEST_YEAR = 2024
 
@@ -27,7 +26,7 @@ TRAIN_ORIGIN_HOURS = [0, 6, 12, 18] # forecasts made at these hours are used for
 HORIZONS = list(range(1, 73)) # h = 1 to 72 hours ahead; h = 1 is the row labelled t0
 
 # Graph model (GNN). Window and cut-off are fixed. GNN_HIDDEN and GNN_LR are the defaults: the hidden size and
-# learning rate actually used are chosen on 2023 (val) in notebooks/04_gnn.ipynb. 2024 is never used to choose.
+# learning rate actually used are chosen on 2023 (val) in notebooks/03_gnn.ipynb. 2024 is never used to choose.
 GRAPH = PROCESSED / "graph"
 GNN_WINDOW_HOURS = 48 # input rows t0 - 48h ... t0 - 1h
 GNN_CUTOFF_KM = 25.0 # stations further apart than this are not linked

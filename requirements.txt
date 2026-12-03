@@ -6,6 +6,7 @@ matplotlib==3.11.2
 scikit-learn==1.9.1
 scipy==1.18.1
 ipykernel==7.4.0
-lightgbm # pin after first install; on a Mac it also needs `brew install libomp` (not a pip package)
-pytest # pin after first install
+lightgbm==4.7.0 # on a Mac it also needs `brew install libomp` (not a pip package)
+pytest==9.2.0
+nbclient==0.11.0 # run_all.py executes the notebooks with it
 -e .

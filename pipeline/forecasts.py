@@ -14,14 +14,11 @@ def assign_splits(issue_utc: pd.Series) -> pd.Series:
     """Label each timestamp by its dataset split, using its local date."""
     local = issue_utc.dt.tz_convert(config.LOCAL_TZ)
     year = local.dt.year
-    md = local.dt.strftime("%m-%d")
 
     split = pd.Series("unused", index=issue_utc.index, dtype="object")
     split[year.isin(config.PATTERN_YEARS)] = "train"
     split[year == config.VAL_YEAR] = "val"
     split[year == config.TEST_YEAR] = "test"
-    # Spring 2020 COVID-19 lockdown window (March 16 - May 31, 2020)
-    split[(year == 2020) & (md >= "03-16") & (md <= "05-31")] = "lockdown_2020"
     return split
 
 
@@ -33,7 +30,7 @@ def build_forecast_rows(grid: pd.DataFrame, target_id: str) -> pd.DataFrame:
     issue_times = pd.Series(grid.index[mask])
 
     # A forecast belongs to the split of t0. Drop it if its last target row (t0 + 71h)
-    # falls in another split. A year check alone would miss the mid-year lockdown edges.
+    # falls in another split: a forecast made in the last days of a year reaches into the next year.
     last_target = issue_times + pd.Timedelta(hours=max(config.HORIZONS) - 1)
     same_split = assign_splits(issue_times).to_numpy() == assign_splits(last_target).to_numpy()
     issue_times = issue_times[same_split]

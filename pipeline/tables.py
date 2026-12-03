@@ -45,15 +45,10 @@ def build_and_save_station(station_slug: str, target_id: str) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # Save main splits
-    for split_name in ["train", "val", "test", "lockdown_2020"]:
+    for split_name in ["train", "val", "test"]:
         sub = table[table["split"] == split_name]
         sub.to_parquet(out_dir / f"{split_name}.parquet", compression="zstd", index=False)
         print(f"  Saved {station_slug}/{split_name}.parquet ({len(sub):,} rows)")
-
-    # Save pre-COVID subset (2016-2019) for the Spring 2020 lockdown natural experiment
-    pre_covid = table[table["issue_utc"].dt.tz_convert(config.LOCAL_TZ).dt.year.isin(config.PRE_COVID_YEARS)]
-    pre_covid.to_parquet(out_dir / "pre_covid_train.parquet", compression="zstd", index=False)
-    print(f"  Saved {station_slug}/pre_covid_train.parquet ({len(pre_covid):,} rows)")
 
 
 def build_all() -> None:

@@ -18,7 +18,7 @@ JUNK = 1e6
 ISSUE_TIMES_LOCAL = [
     "2016-06-15 06:00",
     "2018-03-11 06:00", # inputs span the spring clock change (02:00 that day)
-    "2020-04-10 12:00", # lockdown window
+    "2020-04-10 12:00", # 2020, not in any split
     "2022-11-06 06:00", # inputs span the fall clock change (01:00 repeated)
     "2024-08-20 18:00",
 ]
