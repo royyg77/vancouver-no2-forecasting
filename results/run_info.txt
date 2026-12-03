@@ -1,0 +1,13 @@
+date: 2026-12-03 05:00 UTC
+git commit: 5daf848ab05025898770f52d6e2b13788ba45dc0
+python: 3.13.16 (/usr/bin/python3)
+os: Linux-6.6.159+-x86_64-with-glibc2.39
+cpu: Intel(R) Xeon(R) CPU @ 2.00GHz, 8 cores
+gpu: cuda: Tesla T4
+pandas: 3.1.0
+numpy: 2.5.4
+pyarrow: 26.0.1
+lightgbm: 4.7.0
+torch: 2.15.0
+scikit-learn: 1.9.1
+nbclient: 0.11.0

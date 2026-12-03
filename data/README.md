@@ -1,6 +1,6 @@
 # Data
 
-Only this file is in git. A fresh clone has no data: run `python download_data.py` from the repo root.
+In git: this file and the four cleaned files in `data/clean/` (see "Cleaned grid" below). That is all the models need: a fresh clone runs `python build.py` from the repo root, with no download. The raw files (`data/raw/`) and the built tables (`data/processed/`) are not in git. Run `python download_data.py` only to redo the cleaning from the raw files.
 
 ## Raw inputs (`data/raw/`, made by `download_data.py`)
 
@@ -20,8 +20,9 @@ The files are saved as downloaded: no cleaning, no unit changes. NO2 times are l
 
 ## Cleaned grid
 
-`build.py` needs only `data/clean/clean_grid.parquet`. `python clean_data.py` makes it from `data/raw/`, together with:
+`build.py` reads files from `data/clean/` only: `clean_grid.parquet` and `stations.parquet` for the LightGBM tables, and those two plus `station_distances.parquet` for the graph model inputs (`build.py graph`). `python clean_data.py` makes them all from `data/raw/`:
 
+- `clean_grid.parquet`: one row per hour, one column per NO2, O3, weather and rain series
 - `stations.parquet`: air-quality stations (coordinates, NO2 and O3 coverage per year, the proposal's coverage rule) and the three rain stations (coordinates)
 - `station_distances.parquet`: km between every pair of air-quality stations
 - `flags.parquet`: unusual NO2 hours, for review

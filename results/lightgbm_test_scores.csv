@@ -1,0 +1,73 @@
+Station,Model,Slice,n_hours,RMSE,MAE,Bias,NMAE_%,Skill,Skill_clim,MAPE_high_%
+Vancouver Clark Drive,LightGBM L1 no neighbours,Overall (1-72h),25912,6.48,5.088,1.507,27.142,0.255,0.244,
+Vancouver Clark Drive,LightGBM L1 no neighbours,Day 1 (1-24h),8644,6.034,4.699,1.24,25.069,0.252,0.296,
+Vancouver Clark Drive,LightGBM L1 no neighbours,Day 2 (25-48h),8635,6.623,5.224,1.591,27.87,0.254,0.228,
+Vancouver Clark Drive,LightGBM L1 no neighbours,Day 3 (49-72h),8633,6.762,5.341,1.689,28.491,0.26,0.211,
+Vancouver Clark Drive,LightGBM L1 no neighbours,"Weekday Rush (7-11a, 3-7p)",5916,7.126,5.672,2.553,30.261,0.194,0.261,
+Vancouver Clark Drive,LightGBM L1 no neighbours,"Top 10% NO2 (>=32.2 ppb, training p90)",805,12.401,11.333,-11.284,60.459,0.225,0.266,30.681
+Vancouver Clark Drive,LightGBM L2 neighbours,Overall (1-72h),25912,6.323,4.961,1.26,26.464,0.273,0.262,
+Vancouver Clark Drive,LightGBM L2 neighbours,Day 1 (1-24h),8644,5.831,4.542,1.079,24.231,0.277,0.32,
+Vancouver Clark Drive,LightGBM L2 neighbours,Day 2 (25-48h),8635,6.449,5.087,1.308,27.137,0.273,0.248,
+Vancouver Clark Drive,LightGBM L2 neighbours,Day 3 (49-72h),8633,6.66,5.254,1.394,28.027,0.271,0.223,
+Vancouver Clark Drive,LightGBM L2 neighbours,"Weekday Rush (7-11a, 3-7p)",5916,6.923,5.495,2.362,29.314,0.217,0.282,
+Vancouver Clark Drive,LightGBM L2 neighbours,"Top 10% NO2 (>=32.2 ppb, training p90)",805,11.91,10.595,-10.471,56.52,0.255,0.295,28.667
+Vancouver Clark Drive,LightGBM L3 + rain,Overall (1-72h),25912,6.337,4.959,1.198,26.453,0.272,0.261,
+Vancouver Clark Drive,LightGBM L3 + rain,Day 1 (1-24h),8644,5.856,4.558,1.034,24.314,0.274,0.317,
+Vancouver Clark Drive,LightGBM L3 + rain,Day 2 (25-48h),8635,6.47,5.087,1.231,27.137,0.271,0.245,
+Vancouver Clark Drive,LightGBM L3 + rain,Day 3 (49-72h),8633,6.657,5.232,1.329,27.91,0.271,0.224,
+Vancouver Clark Drive,LightGBM L3 + rain,"Weekday Rush (7-11a, 3-7p)",5916,6.919,5.466,2.233,29.16,0.217,0.283,
+Vancouver Clark Drive,LightGBM L3 + rain,"Top 10% NO2 (>=32.2 ppb, training p90)",805,12.335,11.039,-10.969,58.89,0.229,0.27,29.888
+Vancouver Clark Drive,LightGBM L4 no calendar,Overall (1-72h),25912,7.136,5.712,1.392,30.474,0.18,0.168,
+Vancouver Clark Drive,LightGBM L4 no calendar,Day 1 (1-24h),8644,6.555,5.202,1.18,27.752,0.187,0.235,
+Vancouver Clark Drive,LightGBM L4 no calendar,Day 2 (25-48h),8635,7.274,5.855,1.486,31.236,0.18,0.152,
+Vancouver Clark Drive,LightGBM L4 no calendar,Day 3 (49-72h),8633,7.543,6.08,1.51,32.436,0.174,0.12,
+Vancouver Clark Drive,LightGBM L4 no calendar,"Weekday Rush (7-11a, 3-7p)",5916,7.483,5.994,-0.54,31.976,0.153,0.224,
+Vancouver Clark Drive,LightGBM L4 no calendar,"Top 10% NO2 (>=32.2 ppb, training p90)",805,14.021,12.737,-12.558,67.946,0.123,0.17,34.309
+Vancouver Clark Drive,Persistence,Overall (1-72h),25912,8.703,6.772,-0.016,36.126,0.0,-0.015,
+Vancouver Clark Drive,Persistence,Day 1 (1-24h),8644,8.066,6.224,-0.016,33.205,0.0,0.059,
+Vancouver Clark Drive,Persistence,Day 2 (25-48h),8635,8.875,6.969,0.001,37.178,0.0,-0.035,
+Vancouver Clark Drive,Persistence,Day 3 (49-72h),8633,9.133,7.123,-0.035,37.999,0.0,-0.065,
+Vancouver Clark Drive,Persistence,"Weekday Rush (7-11a, 3-7p)",5916,8.839,6.903,-1.699,36.828,0.0,0.083,
+Vancouver Clark Drive,Persistence,"Top 10% NO2 (>=32.2 ppb, training p90)",805,15.995,12.68,-11.623,67.646,0.0,0.053,34.285
+Vancouver Clark Drive,Climatology,Overall (1-72h),25912,8.573,7.047,3.782,37.591,0.015,0.0,
+Vancouver Clark Drive,Climatology,Day 1 (1-24h),8644,8.571,7.043,3.778,37.574,-0.063,0.0,
+Vancouver Clark Drive,Climatology,Day 2 (25-48h),8635,8.574,7.049,3.787,37.604,0.034,0.0,
+Vancouver Clark Drive,Climatology,Day 3 (49-72h),8633,8.575,7.048,3.78,37.597,0.061,0.0,
+Vancouver Clark Drive,Climatology,"Weekday Rush (7-11a, 3-7p)",5916,9.644,8.038,4.97,42.883,-0.091,0.0,
+Vancouver Clark Drive,Climatology,"Top 10% NO2 (>=32.2 ppb, training p90)",805,16.897,16.288,-16.288,86.892,-0.056,0.0,44.258
+Tsawwassen,LightGBM L1 no neighbours,Overall (1-72h),25063,4.438,3.31,0.606,52.262,0.3,0.129,
+Tsawwassen,LightGBM L1 no neighbours,Day 1 (1-24h),8368,3.977,2.94,0.581,46.424,0.312,0.218,
+Tsawwassen,LightGBM L1 no neighbours,Day 2 (25-48h),8352,4.58,3.448,0.585,54.439,0.299,0.105,
+Tsawwassen,LightGBM L1 no neighbours,Day 3 (49-72h),8343,4.723,3.543,0.653,55.937,0.292,0.072,
+Tsawwassen,LightGBM L1 no neighbours,"Weekday Rush (7-11a, 3-7p)",5763,4.352,3.328,0.769,52.544,0.26,0.148,
+Tsawwassen,LightGBM L1 no neighbours,"Top 10% NO2 (>=14.6 ppb, training p90)",1662,11.249,10.269,-10.202,162.139,0.175,0.163,51.869
+Tsawwassen,LightGBM L2 neighbours,Overall (1-72h),25063,4.386,3.298,0.656,52.08,0.308,0.139,
+Tsawwassen,LightGBM L2 neighbours,Day 1 (1-24h),8368,3.924,2.932,0.66,46.303,0.321,0.228,
+Tsawwassen,LightGBM L2 neighbours,Day 2 (25-48h),8352,4.534,3.43,0.626,54.159,0.306,0.114,
+Tsawwassen,LightGBM L2 neighbours,Day 3 (49-72h),8343,4.667,3.534,0.683,55.794,0.3,0.083,
+Tsawwassen,LightGBM L2 neighbours,"Weekday Rush (7-11a, 3-7p)",5763,4.264,3.295,0.751,52.027,0.275,0.165,
+Tsawwassen,LightGBM L2 neighbours,"Top 10% NO2 (>=14.6 ppb, training p90)",1662,11.189,10.212,-10.187,161.247,0.179,0.167,51.394
+Tsawwassen,LightGBM L3 + rain,Overall (1-72h),25063,4.444,3.332,0.673,52.606,0.299,0.128,
+Tsawwassen,LightGBM L3 + rain,Day 1 (1-24h),8368,3.966,2.966,0.691,46.829,0.314,0.22,
+Tsawwassen,LightGBM L3 + rain,Day 2 (25-48h),8352,4.604,3.465,0.632,54.714,0.295,0.1,
+Tsawwassen,LightGBM L3 + rain,Day 3 (49-72h),8343,4.725,3.565,0.697,56.292,0.292,0.071,
+Tsawwassen,LightGBM L3 + rain,"Weekday Rush (7-11a, 3-7p)",5763,4.338,3.353,0.783,52.948,0.263,0.151,
+Tsawwassen,LightGBM L3 + rain,"Top 10% NO2 (>=14.6 ppb, training p90)",1662,11.433,10.391,-10.355,164.08,0.161,0.149,52.153
+Tsawwassen,LightGBM L4 no calendar,Overall (1-72h),25063,4.534,3.434,0.58,54.219,0.285,0.11,
+Tsawwassen,LightGBM L4 no calendar,Day 1 (1-24h),8368,4.071,3.05,0.545,48.153,0.295,0.199,
+Tsawwassen,LightGBM L4 no calendar,Day 2 (25-48h),8352,4.666,3.551,0.551,56.072,0.286,0.088,
+Tsawwassen,LightGBM L4 no calendar,Day 3 (49-72h),8343,4.83,3.702,0.645,58.447,0.276,0.051,
+Tsawwassen,LightGBM L4 no calendar,"Weekday Rush (7-11a, 3-7p)",5763,4.502,3.525,0.71,55.661,0.235,0.119,
+Tsawwassen,LightGBM L4 no calendar,"Top 10% NO2 (>=14.6 ppb, training p90)",1662,11.576,10.576,-10.529,167.001,0.151,0.138,53.445
+Tsawwassen,Persistence,Overall (1-72h),25063,6.339,4.293,-0.014,67.782,0.0,-0.244,
+Tsawwassen,Persistence,Day 1 (1-24h),8368,5.779,3.873,0.012,61.156,0.0,-0.136,
+Tsawwassen,Persistence,Day 2 (25-48h),8352,6.534,4.462,-0.021,70.458,0.0,-0.277,
+Tsawwassen,Persistence,Day 3 (49-72h),8343,6.671,4.544,-0.033,71.748,0.0,-0.311,
+Tsawwassen,Persistence,"Weekday Rush (7-11a, 3-7p)",5763,5.884,3.887,-0.341,61.376,0.0,-0.152,
+Tsawwassen,Persistence,"Top 10% NO2 (>=14.6 ppb, training p90)",1662,13.628,12.043,-11.612,190.161,0.0,-0.014,61.084
+Tsawwassen,Climatology,Overall (1-72h),25063,5.096,4.006,1.045,63.247,0.196,0.0,
+Tsawwassen,Climatology,Day 1 (1-24h),8368,5.085,4.001,1.042,63.181,0.12,0.0,
+Tsawwassen,Climatology,Day 2 (25-48h),8352,5.115,4.019,1.032,63.467,0.217,0.0,
+Tsawwassen,Climatology,Day 3 (49-72h),8343,5.088,3.996,1.061,63.094,0.237,0.0,
+Tsawwassen,Climatology,"Weekday Rush (7-11a, 3-7p)",5763,5.109,4.131,1.172,65.232,0.132,0.0,
+Tsawwassen,Climatology,"Top 10% NO2 (>=14.6 ppb, training p90)",1662,13.436,12.708,-12.708,200.649,0.014,0.0,63.744

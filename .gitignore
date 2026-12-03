@@ -1,8 +1,7 @@
-# data stays out of git for now; the cleaned grid is added deliberately later
+# only data/README.md and the cleaned files in data/clean/ are in git; raw and processed data are not
 data/*
-# edited to not include for now > come back to it later
-data/README.md
-data/clean/
+!data/README.md
+!data/clean/
 
 # Python
 .venv/
