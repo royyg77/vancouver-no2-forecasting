@@ -51,6 +51,7 @@ Run them with the `.venv` kernel, after `python build.py` (and `python build.py 
 | `01_build_and_inspect.ipynb` | a first look at the raw data |
 | `02_lightgbm.ipynb` | LightGBM: tuned on 2023 (4 settings, early stopping), runs L1–L4, gain importance, costs; a final section scores 2024 once, at the end |
 | `03_gnn.ipynb` | graph model: tuned on 2023 (4 settings), runs G1–G3; a final section scores 2024 once, at the end; needs `requirements-gnn.txt` |
+| `04_figures.ipynb` | presentation figures from the saved results; run after the full run |
 
 The runs:
 
@@ -74,6 +75,7 @@ Running the notebooks writes these files to `results/`.
 |---|---|
 | `02_lightgbm.ipynb` | `lightgbm_tuning.csv`, `lightgbm_val_scores.csv`, `lightgbm_val_runs.csv`, `lightgbm_val_predictions.parquet`; the final section adds `lightgbm_test_scores.csv` and `lightgbm_test_predictions.parquet` |
 | `03_gnn.ipynb` | `gnn_tuning.csv`, `gnn_val_scores.csv`, `gnn_val_runs.csv`, `gnn_val_predictions.parquet`; the final section adds `gnn_test_scores.csv` and `gnn_test_predictions.parquet` |
+| `04_figures.ipynb` | `figures/`: 9 slide figures (`fig1_station_map` to `fig9_coverage`), each as `.png` (200 dpi) and `.svg`; it only reads the files above |
 
 Final scores on 2024 (test), all forecast hours (1–72 h ahead), from `lightgbm_test_scores.csv` and `gnn_test_scores.csv`:
 
